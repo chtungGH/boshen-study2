@@ -30,7 +30,7 @@
     .ptable-grid {
       display: grid;
       grid-template-columns: repeat(18, minmax(54px, 1fr));
-      grid-template-rows: repeat(10, minmax(66px, auto));
+      grid-template-rows: repeat(10, minmax(72px, auto));
       gap: 4px;
       min-width: 1080px;
     }
@@ -673,9 +673,9 @@
             <span class="text-slate-300/90 font-semibold">${el.n}</span>
             <span class="state-dot" data-state-dot="${el.n}"></span>
           </div>
-          <div class="el-sym text-base sm:text-lg font-extrabold font-mono-tech leading-tight text-center tracking-tight my-0.5">${el.s}</div>
-          <div class="text-[11px] font-bold text-slate-100 text-center leading-none truncate">${el.zh}</div>
-          <div class="text-[9px] font-mono-tech text-slate-400 text-center leading-none mt-0.5 truncate">${el.m}</div>
+          <div class="el-sym text-base sm:text-lg font-extrabold font-mono-tech leading-none text-center tracking-tight mt-0.5">${el.s}</div>
+          <div class="text-sm font-black text-slate-100 text-center leading-tight truncate">${el.zh}</div>
+          <div class="text-[9px] font-mono-tech text-slate-400 text-center leading-none truncate">${el.m}</div>
         `;
 
         tile.addEventListener('click', () => openElementModal(el.n));
