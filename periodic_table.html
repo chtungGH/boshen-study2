@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>互動式元素週期表 | Periodic Table of Elements</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #090d16;
+      --bg-panel: #111827;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: var(--bg-main);
+      color: #f3f4f6;
+      overflow-x: hidden;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* 18-column Periodic Table Grid */
+    .ptable-grid {
+      display: grid;
+      grid-template-columns: repeat(18, minmax(54px, 1fr));
+      grid-template-rows: repeat(10, minmax(66px, auto));
+      gap: 4px;
+      min-width: 1080px;
+    }
+
+    /* Element Tile Styling */
+    .el-tile {
+      position: relative;
+      border-radius: 6px;
+      padding: 4px 5px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.16s ease,
+                  opacity 0.2s ease,
+                  filter 0.2s ease;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(30, 41, 59, 0.65);
+    }
+
+    .el-tile:hover {
+      transform: scale(1.16);
+      z-index: 30;
+      box-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.75), 0 0 14px var(--glow-color, rgba(56, 189, 248, 0.5));
+      border-color: rgba(255, 255, 255, 0.65);
+    }
+
+    .el-tile.dimmed {
+      opacity: 0.16;
+      filter: grayscale(75%);
+    }
+
+    .el-tile.highlighted {
+      box-shadow: 0 0 0 2px #fff, 0 0 16px var(--glow-color, rgba(56, 189, 248, 0.8));
+      z-index: 20;
+    }
+
+    /* Category Color Themes */
+    .cat-alkali {
+      background: linear-gradient(145deg, rgba(185, 28, 28, 0.38), rgba(127, 29, 29, 0.25));
+      border-color: rgba(248, 113, 113, 0.45);
+      --glow-color: rgba(248, 113, 113, 0.55);
+    }
+    .cat-alkali .el-sym { color: #fca5a5; }
+
+    .cat-alkaline {
+      background: linear-gradient(145deg, rgba(194, 65, 12, 0.38), rgba(124, 45, 18, 0.25));
+      border-color: rgba(251, 146, 60, 0.45);
+      --glow-color: rgba(251, 146, 60, 0.55);
+    }
+    .cat-alkaline .el-sym { color: #fdba74; }
+
+    .cat-transition {
+      background: linear-gradient(145deg, rgba(161, 98, 7, 0.34), rgba(113, 63, 18, 0.22));
+      border-color: rgba(250, 204, 21, 0.38);
+      --glow-color: rgba(250, 204, 21, 0.5);
+    }
+    .cat-transition .el-sym { color: #fde047; }
+
+    .cat-post-transition {
+      background: linear-gradient(145deg, rgba(15, 118, 110, 0.38), rgba(17, 94, 89, 0.25));
+      border-color: rgba(45, 212, 191, 0.42);
+      --glow-color: rgba(45, 212, 191, 0.55);
+    }
+    .cat-post-transition .el-sym { color: #5eead4; }
+
+    .cat-metalloid {
+      background: linear-gradient(145deg, rgba(4, 120, 87, 0.38), rgba(6, 78, 59, 0.25));
+      border-color: rgba(52, 211, 153, 0.45);
+      --glow-color: rgba(52, 211, 153, 0.55);
+    }
+    .cat-metalloid .el-sym { color: #6ee7b7; }
+
+    .cat-nonmetal {
+      background: linear-gradient(145deg, rgba(29, 78, 216, 0.38), rgba(30, 58, 138, 0.25));
+      border-color: rgba(96, 165, 250, 0.45);
+      --glow-color: rgba(96, 165, 250, 0.55);
+    }
+    .cat-nonmetal .el-sym { color: #93c5fd; }
+
+    .cat-halogen {
+      background: linear-gradient(145deg, rgba(67, 56, 202, 0.42), rgba(49, 46, 129, 0.28));
+      border-color: rgba(129, 140, 248, 0.48);
+      --glow-color: rgba(129, 140, 248, 0.6);
+    }
+    .cat-halogen .el-sym { color: #a5b4fc; }
+
+    .cat-noble {
+      background: linear-gradient(145deg, rgba(126, 34, 206, 0.4), rgba(88, 28, 135, 0.25));
+      border-color: rgba(192, 132, 252, 0.48);
+      --glow-color: rgba(192, 132, 252, 0.6);
+    }
+    .cat-noble .el-sym { color: #d8b4fe; }
+
+    .cat-lanthanide {
+      background: linear-gradient(145deg, rgba(190, 24, 93, 0.36), rgba(131, 24, 67, 0.24));
+      border-color: rgba(244, 114, 182, 0.42);
+      --glow-color: rgba(244, 114, 182, 0.55);
+    }
+    .cat-lanthanide .el-sym { color: #f9a8d4; }
+
+    .cat-actinide {
+      background: linear-gradient(145deg, rgba(14, 116, 144, 0.38), rgba(22, 78, 99, 0.25));
+      border-color: rgba(34, 211, 238, 0.42);
+      --glow-color: rgba(34, 211, 238, 0.55);
+    }
+    .cat-actinide .el-sym { color: #67e8f9; }
+
+    /* Matter State Badge */
+    .state-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .state-solid { background-color: #cbd5e1; box-shadow: 0 0 4px rgba(203, 213, 225, 0.6); }
+    .state-liquid { background-color: #38bdf8; box-shadow: 0 0 6px #38bdf8; }
+    .state-gas { background-color: #fb7185; box-shadow: 0 0 6px #fb7185; }
+    .state-unknown { background-color: #64748b; border: 1px dashed #94a3b8; }
+
+    /* Custom Range Slider */
+    input[type=range].temp-slider {
+      -webkit-appearance: none;
+      background: transparent;
+    }
+    input[type=range].temp-slider::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8 0%, #34d399 10%, #fbbf24 35%, #f97316 65%, #ef4444 100%);
+    }
+    input[type=range].temp-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+      margin-top: -6px;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    input[type=range].temp-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    /* Scrollbar styling */
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #0f172a;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Top Header & Control Bar -->
+  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 px-4 py-3 shadow-lg">
+    <div class="max-w-[1480px] mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      
+      <!-- Brand Title -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 font-mono-tech font-bold text-white text-lg">
+            Pt
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
+              互動式元素週期表
+              <span class="text-xs font-mono-tech px-2 py-0.5 rounded-full bg-slate-800 text-sky-400 border border-slate-700">118 Elements</span>
+            </h1>
+            <p class="text-xs text-slate-400 hidden sm:block">點擊任意元素檢視詳細物化性質、電子組態與應用</p>
+          </div>
+        </div>
+
+        <!-- Reset Button (Mobile) -->
+        <button id="btnResetMobile" class="lg:hidden text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+          重設條件
+        </button>
+      </div>
+
+      <!-- Interactive Controls: Search & Temperature Slider -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        
+        <!-- Search Input -->
+        <div class="relative flex-1 sm:w-64">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="搜尋原子序、符號、中/英文名..."
+            class="w-full pl-9 pr-8 py-1.5 text-sm bg-slate-900 border border-slate-700/90 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition"
+          />
+          <button id="clearSearch" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs">
+            ✕
+          </button>
+        </div>
+
+        <!-- Temperature Simulator -->
+        <div class="flex items-center gap-3 bg-slate-900/90 border border-slate-800 rounded-lg px-3 py-1.5">
+          <div class="flex items-center gap-1.5 whitespace-nowrap">
+            <span class="text-xs text-slate-400">溫度模擬</span>
+            <span id="tempDisplay" class="font-mono-tech text-xs font-bold text-amber-400 min-w-[115px] text-right">298 K (25°C)</span>
+          </div>
+          <input
+            type="range"
+            id="tempSlider"
+            min="0"
+            max="6000"
+            value="298"
+            step="1"
+            class="temp-slider w-28 sm:w-36"
+            title="拖曳以模擬不同溫度下的元素物質狀態"
+          />
+          <button id="btnRoomTemp" class="text-[11px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition whitespace-nowrap" title="恢復常溫 298 K">
+            常溫
+          </button>
+        </div>
+
+        <!-- Reset Button (Desktop) -->
+        <button id="btnReset" class="hidden lg:inline-flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition whitespace-nowrap">
+          重設篩選
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1480px] w-full mx-auto px-3 sm:px-5 py-4 flex flex-col gap-4">
+
+    <!-- Legend & Matter State Bar -->
+    <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-slate-900/60 border border-slate-800/80 rounded-xl p-3">
+      
+      <!-- Category Pills -->
+      <div id="categoryLegend" class="flex flex-wrap items-center gap-1.5">
+        <!-- Populated dynamically via JS -->
+      </div>
+
+      <!-- Matter State Indicator Legend -->
+      <div class="flex items-center gap-4 text-xs text-slate-300 border-t xl:border-t-0 pt-2 xl:pt-0 border-slate-800 shrink-0">
+        <span class="text-slate-500 font-medium">物質狀態：</span>
+        <div class="flex items-center gap-1.5"><span class="state-dot state-solid"></span>固態 <span id="countSolid" class="font-mono-tech text-slate-400"></span></div>
+        <div class="flex items-center gap-1.5"><span class="state-dot state-liquid"></span>液態 <span id="countLiquid" class="font-mono-tech text-sky-400"></span></div>
+        <div class="flex items-center gap-1.5"><span class="state-dot state-gas"></span>氣態 <span id="countGas" class="font-mono-tech text-rose-400"></span></div>
+        <div class="flex items-center gap-1.5"><span class="state-dot state-unknown"></span>未知 <span id="countUnknown" class="font-mono-tech text-slate-500"></span></div>
+      </div>
+    </div>
+
+    <!-- Periodic Table Scroll Container -->
+    <div class="w-full overflow-x-auto custom-scrollbar pb-3">
+      <div id="periodicTable" class="ptable-grid mx-auto">
+        <!-- 118 Elements + Lanthanide/Actinide markers rendered here -->
+      </div>
+    </div>
+
+    <!-- Footer Note -->
+    <footer class="text-center text-xs text-slate-500 py-2">
+      標準原子量依據 IUPAC 建議值（括號內數值為最穩定同位素質量數） • 支援鍵盤 <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-300 font-mono-tech">ESC</kbd> 關閉詳情視窗
+    </footer>
+  </main>
+
+  <!-- Element Detail Modal -->
+  <div id="elementModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm transition-opacity">
+    <div id="modalCard" class="relative w-full max-w-2xl bg-slate-900 border border-slate-700/90 rounded-2xl shadow-2xl overflow-hidden transform transition-all">
+      
+      <!-- Modal Top Banner -->
+      <div id="modalHeaderBg" class="p-6 pb-5 border-b border-slate-800 flex items-start justify-between gap-4">
+        <div class="flex items-center gap-5">
+          <!-- Large Element Tile Preview -->
+          <div id="modalTile" class="w-24 h-24 rounded-xl border-2 flex flex-col justify-between p-2.5 shadow-lg shrink-0">
+            <div class="flex justify-between items-center text-xs font-mono-tech font-bold">
+              <span id="mAtomicNum">1</span>
+              <span id="mStateDot" class="state-dot"></span>
+            </div>
+            <div id="mSymbol" class="text-3xl font-extrabold font-mono-tech text-center tracking-tight">H</div>
+            <div id="mMassShort" class="text-[11px] font-mono-tech text-center opacity-80">1.008</div>
+          </div>
+
+          <!-- Title & Category -->
+          <div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h2 id="mNameZh" class="text-2xl sm:text-3xl font-black text-white tracking-wide">氫</h2>
+              <span id="mNameEn" class="text-lg font-medium text-slate-300">Hydrogen</span>
+            </div>
+            <div class="mt-2 flex items-center gap-2 flex-wrap">
+              <span id="mCategoryBadge" class="text-xs font-semibold px-2.5 py-1 rounded-md border">非金屬</span>
+              <span id="mCurrentStateBadge" class="text-xs font-medium px-2.5 py-1 rounded-md bg-slate-800 text-slate-200 border border-slate-700">當前溫度狀態：氣態</span>
+            </div>
+            <p id="mDiscovery" class="text-xs text-slate-400 mt-2">發現：1766 年 • Henry Cavendish</p>
+          </div>
+        </div>
+
+        <!-- Close Button -->
+        <button id="closeModal" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 space-y-5 max-h-[72vh] overflow-y-auto custom-scrollbar">
+        
+        <!-- Summary Description -->
+        <div class="bg-slate-950/60 border border-slate-800/90 rounded-xl p-4">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400 mb-1.5">特性與現實應用</h3>
+          <p id="mSummary" class="text-sm text-slate-200 leading-relaxed"></p>
+        </div>
+
+        <!-- Physical & Chemical Properties Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div class="bg-slate-800/40 border border-slate-800 rounded-xl p-3">
+            <div class="text-[11px] text-slate-400">原子量 (Atomic Mass)</div>
+            <div id="mMass" class="text-sm font-mono-tech font-semibold text-white mt-0.5">1.008 u</div>
+          </div>
+          <div class="bg-slate-800/40 border border-slate-800 rounded-xl p-3">
+            <div class="text-[11px] text-slate-400">族 / 週期 (Group / Period)</div>
+            <div id="mGroupPeriod" class="text-sm font-mono-tech font-semibold text-white mt-0.5">第 1 族 / 第 1 週期</div>
+          </div>
+          <div class="bg-slate-800/40 border border-slate-800 rounded-xl p-3">
+            <div class="text-[11px] text-slate-400">密度 (Density)</div>
+            <div id="mDensity" class="text-sm font-mono-tech font-semibold text-white mt-0.5">0.00008988 g/cm³</div>
+          </div>
+          <div class="bg-slate-800/40 border border-slate-800 rounded-xl p-3">
+            <div class="text-[11px] text-slate-400">熔點 (Melting Point)</div>
+            <div id="mMelt" class="text-sm font-mono-tech font-semibold text-sky-300 mt-0.5">14.01 K (-259.1°C)</div>
+          </div>
+          <div class="bg-slate-800/40 border border-slate-800 rounded-xl p-3">
+            <div class="text-[11px] text-slate-400">沸點 (Boiling Point)</div>
+            <div id="mBoil" class="text-sm font-mono-tech font-semibold text-rose-300 mt-0.5">20.28 K (-252.9°C)</div>
+          </div>
+          <div class="bg-slate-800/40 border border-slate-800 rounded-xl p-3">
+            <div class="text-[11px] text-slate-400">標準狀態 (298 K)</div>
+            <div id="mStdState" class="text-sm font-semibold text-white mt-0.5">氣態 (Gas)</div>
+          </div>
+        </div>
+
+        <!-- Electron Configuration -->
+        <div class="bg-slate-800/40 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <span class="text-xs text-slate-400 font-medium">電子組態 (Electron Configuration)</span>
+          <span id="mElectron" class="font-mono-tech text-sm font-bold text-emerald-400">1s¹</span>
+        </div>
+
+        <!-- Prev / Next Element Navigation -->
+        <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+          <button id="btnPrevEl" class="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition disabled:opacity-40 disabled:pointer-events-none">
+            <span>←</span> <span id="prevElLabel">上一個</span>
+          </button>
+          <button id="btnNextEl" class="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition disabled:opacity-40 disabled:pointer-events-none">
+            <span id="nextElLabel">下一個</span> <span>→</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CATEGORIES METADATA
+    // =========================================================================
+    const CATEGORIES = {
+      'alkali':          { name: '鹼金屬',   en: 'Alkali Metal',          css: 'cat-alkali',          badge: 'bg-red-950/80 text-red-300 border-red-700/60' },
+      'alkaline':        { name: '鹼土金屬', en: 'Alkaline Earth Metal',  css: 'cat-alkaline',        badge: 'bg-orange-950/80 text-orange-300 border-orange-700/60' },
+      'transition':      { name: '過渡金屬', en: 'Transition Metal',      css: 'cat-transition',      badge: 'bg-yellow-950/80 text-yellow-300 border-yellow-700/60' },
+      'post-transition': { name: '後過渡金屬', en: 'Post-Transition Metal', css: 'cat-post-transition', badge: 'bg-teal-950/80 text-teal-300 border-teal-700/60' },
+      'metalloid':       { name: '類金屬',   en: 'Metalloid',             css: 'cat-metalloid',       badge: 'bg-emerald-950/80 text-emerald-300 border-emerald-700/60' },
+      'nonmetal':        { name: '非金屬',   en: 'Reactive Nonmetal',     css: 'cat-nonmetal',        badge: 'bg-blue-950/80 text-blue-300 border-blue-700/60' },
+      'halogen':         { name: '鹵素',     en: 'Halogen',               css: 'cat-halogen',         badge: 'bg-indigo-950/80 text-indigo-300 border-indigo-700/60' },
+      'noble':           { name: '惰性氣體', en: 'Noble Gas',             css: 'cat-noble',           badge: 'bg-purple-950/80 text-purple-300 border-purple-700/60' },
+      'lanthanide':      { name: '鑭系元素', en: 'Lanthanide',            css: 'cat-lanthanide',      badge: 'bg-pink-950/80 text-pink-300 border-pink-700/60' },
+      'actinide':        { name: '錒系元素', en: 'Actinide',              css: 'cat-actinide',        badge: 'bg-cyan-950/80 text-cyan-300 border-cyan-700/60' }
+    };
+
+    // =========================================================================
+    // 2. COMPLETE 118 ELEMENTS DATABASE (Traditional Chinese)
+    // Fields: n (atomic number), s (symbol), zh (Traditional Chinese), en (English),
+    //         m (atomic mass), c (category), g (grid col 1-18), r (grid row 1-10),
+    //         gp (group label), p (period), melt (K or null), boil (K or null),
+    //         dens (g/cm3 or string), e (electron config), disc (discovery), desc (summary)
+    // =========================================================================
+    const ELEMENTS = [
+      { n:1, s:'H', zh:'氫', en:'Hydrogen', m:'1.008', c:'nonmetal', g:1, r:1, gp:'1', p:1, melt:14.01, boil:20.28, dens:'0.00008988', e:'1s¹', disc:'1766 年 • Henry Cavendish', desc:'宇宙中最豐富的元素，佔所有重子物質約 75%。無色無味高度易燃氣體，廣泛用於合成氨、煉油、燃料電池與太空火箭推進劑。' },
+      { n:2, s:'He', zh:'氦', en:'Helium', m:'4.0026', c:'noble', g:18, r:1, gp:'18', p:1, melt:0.95, boil:4.22, dens:'0.0001785', e:'1s²', disc:'1868 年 • Pierre Janssen, Norman Lockyer', desc:'沸點最低的化學元素，在常壓下即使接近絕對零度也不會凝固。用於超導磁鐵冷卻（如 MRI）、深潛呼吸氣體與飛艇填充。' },
+      { n:3, s:'Li', zh:'鋰', en:'Lithium', m:'6.94', c:'alkali', g:1, r:2, gp:'1', p:2, melt:453.65, boil:1603, dens:'0.534', e:'[He] 2s¹', disc:'1817 年 • Johan August Arfwedson', desc:'密度最小的金屬與最輕的固體元素，化學活性極高。現代行動裝置與電動車鋰離子電池的核心材料，也用於精神醫學藥物。' },
+      { n:4, s:'Be', zh:'鈹', en:'Beryllium', m:'9.0122', c:'alkaline', g:2, r:2, gp:'2', p:2, melt:1560, boil:2742, dens:'1.85', e:'[He] 2s²', disc:'1798 年 • Louis Nicolas Vauquelin', desc:'質輕、堅硬且高熔點的鹼土金屬，對 X 光具有極高穿透性。用於航太結構合金、X 光機視窗及核反應爐中子反射體。' },
+      { n:5, s:'B', zh:'硼', en:'Boron', m:'10.81', c:'metalloid', g:13, r:2, gp:'13', p:2, melt:2349, boil:4200, dens:'2.34', e:'[He] 2s² 2p¹', disc:'1808 年 • Joseph Louis Gay-Lussac', desc:'高硬度黑色類金屬，具有優異的中子吸收能力。廣泛應用於硼矽酸鹽耐熱玻璃（如 Pyrex）、玻璃纖維、半導體摻雜與核電廠控制棒。' },
+      { n:6, s:'C', zh:'碳', en:'Carbon', m:'12.011', c:'nonmetal', g:14, r:2, gp:'14', p:2, melt:3823, boil:4098, dens:'2.267', e:'[He] 2s² 2p²', disc:'史前時代已知', desc:'所有已知生命的化學基礎，能形成多樣的同素異形體，包括極堅硬的鑽石、導電的石墨，以及奈米科技核心石墨烯與碳奈米管。' },
+      { n:7, s:'N', zh:'氮', en:'Nitrogen', m:'14.007', c:'nonmetal', g:15, r:2, gp:'15', p:2, melt:63.15, boil:77.36, dens:'0.0012506', e:'[He] 2s² 2p³', disc:'1772 年 • Daniel Rutherford', desc:'佔地球大氣體積約 78%，雙原子氮氣分子具有極強的三鍵而相當穩定。是蛋白質與 DNA 的必要組成，液態氮廣泛用於低溫冷凍。' },
+      { n:8, s:'O', zh:'氧', en:'Oxygen', m:'15.999', c:'nonmetal', g:16, r:2, gp:'16', p:2, melt:54.36, boil:90.20, dens:'0.001429', e:'[He] 2s² 2p⁴', disc:'1771 年 • Carl Wilhelm Scheele', desc:'地殼中含量最豐富的元素，佔大氣約 21%。絕大多數生物細胞呼吸與燃燒反應不可或缺，廣泛用於醫療急救、煉鋼與水處理。' },
+      { n:9, s:'F', zh:'氟', en:'Fluorine', m:'18.998', c:'halogen', g:17, r:2, gp:'17', p:2, melt:53.48, boil:85.03, dens:'0.001696', e:'[He] 2s² 2p⁵', disc:'1886 年 • Henri Moissan', desc:'電負度最高、化學活性最強的非金屬元素，幾乎能與所有元素化合。用於製造鐵氟龍（PTFE）、含氟牙膏防蛀與半導體蝕刻氣體。' },
+      { n:10, s:'Ne', zh:'氖', en:'Neon', m:'20.180', c:'noble', g:18, r:2, gp:'18', p:2, melt:24.56, boil:27.07, dens:'0.0008999', e:'[He] 2s² 2p⁶', disc:'1898 年 • William Ramsay, Morris Travers', desc:'無色惰性氣體，在高壓放電下會發出鮮豔的紅橘色光芒。主要應用於霓虹燈招牌、高壓指示燈及氦氖雷射器。' },
+      { n:11, s:'Na', zh:'鈉', en:'Sodium', m:'22.990', c:'alkali', g:1, r:3, gp:'1', p:3, melt:370.94, boil:1156, dens:'0.971', e:'[Ne] 3s¹', disc:'1807 年 • Humphry Davy', desc:'質軟、銀白色的活潑鹼金屬，遇水會劇烈反應並釋放氫氣。氯化鈉（食鹽）為人體電解質平衡關鍵，金屬鈉亦用於快中子反應爐冷卻劑。' },
+      { n:12, s:'Mg', zh:'鎂', en:'Magnesium', m:'24.305', c:'alkaline', g:2, r:3, gp:'2', p:3, melt:923, boil:1363, dens:'1.738', e:'[Ne] 3s²', disc:'1755 年 • Joseph Black', desc:'最輕的結構用金屬之一，燃燒時發出極耀眼的白光。葉綠素分子的核心原子，廣泛用於航太輕量化鋁鎂合金、筆電外殼與煙火。' },
+      { n:13, s:'Al', zh:'鋁', en:'Aluminium', m:'26.982', c:'post-transition', g:13, r:3, gp:'13', p:3, melt:933.47, boil:2792, dens:'2.698', e:'[Ne] 3s² 3p¹', disc:'1825 年 • Hans Christian Ørsted', desc:'地殼中含量最豐富的金屬元素，表面能形成緻密氧化膜抗腐蝕。兼具低密度、高延展性與優良導電性，為航太、建築與包裝材料主力。' },
+      { n:14, s:'Si', zh:'矽', en:'Silicon', m:'28.085', c:'metalloid', g:14, r:3, gp:'14', p:3, melt:1687, boil:3538, dens:'2.3296', e:'[Ne] 3s² 3p²', disc:'1824 年 • Jöns Jacob Berzelius', desc:'地殼第二豐富的元素，現代資訊時代與半導體產業的基石。高純度單晶矽用於製造積體電路晶片與太陽能電池，二氧化矽則是玻璃主要原料。' },
+      { n:15, s:'P', zh:'磷', en:'Phosphorus', m:'30.974', c:'nonmetal', g:15, r:3, gp:'15', p:3, melt:317.30, boil:553.7, dens:'1.82', e:'[Ne] 3s² 3p³', disc:'1669 年 • Hennig Brand', desc:'具有白磷、紅磷、黑磷等同素異形體。構成 DNA、RNA 與能量分子 ATP 的生命關鍵元素，全球開採的磷礦主要用於生產農業磷肥。' },
+      { n:16, s:'S', zh:'硫', en:'Sulfur', m:'32.06', c:'nonmetal', g:16, r:3, gp:'16', p:3, melt:388.36, boil:717.8, dens:'2.067', e:'[Ne] 3s² 3p⁴', disc:'史前時代已知', desc:'亮黃色結晶非金屬，常見於火山口與溫泉區。主要用於製造硫酸（工業之母）、橡膠硫化增強彈性、火藥及多種殺菌藥物。' },
+      { n:17, s:'Cl', zh:'氯', en:'Chlorine', m:'35.45', c:'halogen', g:17, r:3, gp:'17', p:3, melt:171.6, boil:239.11, dens:'0.003214', e:'[Ne] 3s² 3p⁵', disc:'1774 年 • Carl Wilhelm Scheele', desc:'黃綠色具有強烈刺激性氣味的毒氣，氧化力強。廣泛用於自來水與游泳池消毒、製造聚氯乙烯（PVC）塑膠及漂白劑。' },
+      { n:18, s:'Ar', zh:'氬', en:'Argon', m:'39.948', c:'noble', g:18, r:3, gp:'18', p:3, melt:83.80, boil:87.30, dens:'0.0017837', e:'[Ne] 3s² 3p⁶', disc:'1894 年 • Lord Rayleigh, William Ramsay', desc:'地球大氣中含量第三高的氣體（約 0.93%）。化學性質極度惰性，常用作電弧焊接保護氣、白熾燈泡填充氣及雙層隔音窗夾層氣體。' },
+      { n:19, s:'K', zh:'鉀', en:'Potassium', m:'39.098', c:'alkali', g:1, r:4, gp:'1', p:4, melt:336.7, boil:1032, dens:'0.862', e:'[Ar] 4s¹', disc:'1807 年 • Humphry Davy', desc:'質軟且極活潑的鹼金屬，遇水會立即起火並產生紫色火焰。維持神經傳導與肌肉收縮的重要細胞內離子，也是植物三大營養元素之一。' },
+      { n:20, s:'Ca', zh:'鈣', en:'Calcium', m:'40.078', c:'alkaline', g:2, r:4, gp:'2', p:4, melt:1115, boil:1757, dens:'1.54', e:'[Ar] 4s²', disc:'1808 年 • Humphry Davy', desc:'人體含量最多的金屬元素，主要構成骨骼與牙齒，並參與血液凝固與肌肉收縮。石灰石（碳酸鈣）是水泥與建築工業的核心原料。' },
+      { n:21, s:'Sc', zh:'鈧', en:'Scandium', m:'44.956', c:'transition', g:3, r:4, gp:'3', p:4, melt:1814, boil:3109, dens:'2.989', e:'[Ar] 3d¹ 4s²', disc:'1879 年 • Lars Fredrik Nilson', desc:'質輕的銀白色過渡金屬，常與稀土元素伴生。加入微量鈧可大幅提升鋁合金的強度與焊接性，用於高階自行車架、棒球棒與航太零件。' },
+      { n:22, s:'Ti', zh:'鈦', en:'Titanium', m:'47.867', c:'transition', g:4, r:4, gp:'4', p:4, melt:1941, boil:3560, dens:'4.54', e:'[Ar] 3d² 4s²', disc:'1791 年 • William Gregor', desc:'擁有所有金屬中最高的強度重量比，且抗海水與酸鹼腐蝕能力極佳。廣泛應用於噴射引擎、潛艦、人工關節植體與白色顏料（二氧化鈦）。' },
+      { n:23, s:'V', zh:'釩', en:'Vanadium', m:'50.942', c:'transition', g:5, r:4, gp:'5', p:4, melt:2183, boil:3680, dens:'6.11', e:'[Ar] 3d³ 4s²', disc:'1801 年 • Andrés Manuel del Río', desc:'堅硬、具延展性的銀灰色金屬，化合物呈現多種鮮豔色彩。主要作為鋼鐵添加劑製造高強度工具鋼，以及大型儲能全釩液流電池。' },
+      { n:24, s:'Cr', zh:'鉻', en:'Chromium', m:'51.996', c:'transition', g:6, r:4, gp:'6', p:4, melt:2180, boil:2944, dens:'7.15', e:'[Ar] 3d⁵ 4s¹', disc:'1797 年 • Louis Nicolas Vauquelin', desc:'極堅硬、高光澤且高度耐腐蝕的金屬。是不鏽鋼防鏽的關鍵合金成分（至少含 10.5% 鉻），也用於汽車零件電鍍與紅寶石的致色離子。' },
+      { n:25, s:'Mn', zh:'錳', en:'Manganese', m:'54.938', c:'transition', g:7, r:4, gp:'7', p:4, melt:1519, boil:2334, dens:'7.44', e:'[Ar] 3d⁵ 4s²', disc:'1774 年 • Johan Gottlieb Gahn', desc:'煉鋼工業不可或缺的脫氧劑與脫硫劑，能顯著提高鋼材耐磨性。二氧化錳是鹼性乾電池正極材料，也是植物光合作用放氧複合體的核心。' },
+      { n:26, s:'Fe', zh:'鐵', en:'Iron', m:'55.845', c:'transition', g:8, r:4, gp:'8', p:4, melt:1811, boil:3134, dens:'7.874', e:'[Ar] 3d⁶ 4s²', disc:'史前時代已知', desc:'地球質量佔比最高的元素（主要集中於地核），人類文明使用最廣泛的結構金屬（鋼鐵）。血紅素中的鐵離子負責在血液中輸送氧氣。' },
+      { n:27, s:'Co', zh:'鈷', en:'Cobalt', m:'58.933', c:'transition', g:9, r:4, gp:'9', p:4, melt:1768, boil:3200, dens:'8.86', e:'[Ar] 3d⁷ 4s²', disc:'1735 年 • Georg Brandt', desc:'具有鐵磁性的硬質藍灰色金屬。鋰電池正極材料（如三元鋰電池）、航太高溫超合金與強力永久磁鐵的關鍵原料，也是維生素 B12 核心原子。' },
+      { n:28, s:'Ni', zh:'鎳', en:'Nickel', m:'58.693', c:'transition', g:10, r:4, gp:'10', p:4, melt:1728, boil:3186, dens:'8.912', e:'[Ar] 3d⁸ 4s²', disc:'1751 年 • Axel Fredrik Cronstedt', desc:'耐高溫、抗氧化且具磁性的銀白色金屬。廣泛用於不鏽鋼、硬幣、防鏽電鍍層、高能量密度電動車電池正極及氫化反應催化劑。' },
+      { n:29, s:'Cu', zh:'銅', en:'Copper', m:'63.546', c:'transition', g:11, r:4, gp:'11', p:4, melt:1357.77, boil:2835, dens:'8.96', e:'[Ar] 3d¹⁰ 4s¹', disc:'史前時代已知', desc:'少數天然呈現紅橙色金屬光澤的金屬，導電與導熱性僅次於銀。人類最早冶煉使用的金屬之一，現代電線電纜、馬達與散熱器的核心材料。' },
+      { n:30, s:'Zn', zh:'鋅', en:'Zinc', m:'65.38', c:'transition', g:12, r:4, gp:'12', p:4, melt:692.68, boil:1180, dens:'7.134', e:'[Ar] 3d¹⁰ 4s²', disc:'1746 年 • Andreas Sigismund Marggraf', desc:'藍白色金屬，主要用於鋼鐵熱浸鍍鋅防鏽、與銅熔煉成黃銅合金，以及乾電池外殼。也是人體數百種酵素運作與免疫系統必需的微量元素。' },
+      { n:31, s:'Ga', zh:'鎵', en:'Gallium', m:'69.723', c:'post-transition', g:13, r:4, gp:'13', p:4, melt:302.91, boil:2673, dens:'5.907', e:'[Ar] 3d¹⁰ 4s² 4p¹', disc:'1875 年 • Lecoq de Boisbaudran', desc:'熔點僅 29.76°C，放在掌心即會融化成液態金屬。氮化鎵（GaN）與砷化鎵（GaAs）是高頻通訊晶片、快充充電器與 LED 發光二極體核心。' },
+      { n:32, s:'Ge', zh:'鍺', en:'Germanium', m:'72.630', c:'metalloid', g:14, r:4, gp:'14', p:4, melt:1211.40, boil:3106, dens:'5.323', e:'[Ar] 3d¹⁰ 4s² 4p²', disc:'1886 年 • Clemens Winkler', desc:'灰白色光澤類金屬，早期電晶體的關鍵半導體材料。現代主要用於光纖通訊系統、紅外線熱成像儀鏡頭與高效率太空太陽能電池。' },
+      { n:33, s:'As', zh:'砷', en:'Arsenic', m:'74.922', c:'metalloid', g:15, r:4, gp:'15', p:4, melt:1090, boil:887, dens:'5.776', e:'[Ar] 3d¹⁰ 4s² 4p³', disc:'古代已知（約 1250 年分離）', desc:'著名的有毒類金屬（其氧化物即砒霜）。在現代科技中，高純度砷用於製造高速光電半導體（砷化鎵）與鉛酸電池合金強化劑。' },
+      { n:34, s:'Se', zh:'硒', en:'Selenium', m:'78.971', c:'nonmetal', g:16, r:4, gp:'16', p:4, melt:494, boil:958, dens:'4.809', e:'[Ar] 3d¹⁰ 4s² 4p⁴', disc:'1817 年 • Jöns Jacob Berzelius', desc:'具有明顯光電導效應的非金屬，光照下導電率大幅上升。用於影印機感光鼓、太陽能薄膜電池、玻璃脫色劑，也是人體抗氧化酵素必需微量元素。' },
+      { n:35, s:'Br', zh:'溴', en:'Bromine', m:'79.904', c:'halogen', g:17, r:4, gp:'17', p:4, melt:265.8, boil:332.0, dens:'3.122', e:'[Ar] 3d¹⁰ 4s² 4p⁵', disc:'1826 年 • Antoine Jérôme Balard', desc:'常溫下唯一的液態非金屬元素，呈深紅棕色並揮發出腐蝕性刺鼻蒸氣。用於製造電子產品阻燃劑、農業燻蒸劑與醫藥中間體。' },
+      { n:36, s:'Kr', zh:'氪', en:'Krypton', m:'83.798', c:'noble', g:18, r:4, gp:'18', p:4, melt:115.79, boil:119.93, dens:'0.003733', e:'[Ar] 3d¹⁰ 4s² 4p⁶', disc:'1898 年 • William Ramsay, Morris Travers', desc:'無色惰性氣體，放電時發出亮白色光。用於高速攝影閃光燈、機場跑道高強度照明燈，以及准分子雷射器（用於近視雷射手術）。' },
+      { n:37, s:'Rb', zh:'銣', en:'Rubidium', m:'85.468', c:'alkali', g:1, r:5, gp:'1', p:5, melt:312.46, boil:961, dens:'1.532', e:'[Kr] 5s¹', disc:'1861 年 • Robert Bunsen, Gustav Kirchhoff', desc:'質軟、熔點低的銀白色鹼金屬，暴露於空氣中會自燃。主要應用於高精度銣原子鐘（GPS 衛星定位系統核心）與量子物理雷射冷卻實驗。' },
+      { n:38, s:'Sr', zh:'鍶', en:'Strontium', m:'87.62', c:'alkaline', g:2, r:5, gp:'2', p:5, melt:1050, boil:1655, dens:'2.64', e:'[Kr] 5s²', disc:'1790 年 • Adair Crawford', desc:'化學性質活潑的銀白色鹼土金屬，燃燒時發出鮮豔的深紅色火焰。常用於煙火與信號彈紅色發色劑、陶瓷磁鐵及高精度光學原子鐘。' },
+      { n:39, s:'Y', zh:'釔', en:'Yttrium', m:'88.906', c:'transition', g:3, r:5, gp:'3', p:5, melt:1799, boil:3609, dens:'4.469', e:'[Kr] 4d¹ 5s²', disc:'1794 年 • Johan Gadolin', desc:'常與稀土元素歸為一類的銀白色金屬。釔鋁石榴石（YAG）是工業與醫療固態雷射器的核心晶體，也用於高溫超導體（YBCO）與 LED 螢光粉。' },
+      { n:40, s:'Zr', zh:'鋯', en:'Zirconium', m:'91.224', c:'transition', g:4, r:5, gp:'4', p:5, melt:2128, boil:4682, dens:'6.506', e:'[Kr] 4d² 5s²', disc:'1789 年 • Martin Heinrich Klaproth', desc:'極具抗腐蝕性且對熱中子吸收截面極低的金屬，廣泛用於核反應爐燃料棒護套。氧化鋯陶瓷則用於牙科全瓷冠、刀具與人造鑽石（蘇聯鑽）。' },
+      { n:41, s:'Nb', zh:'鈮', en:'Niobium', m:'92.906', c:'transition', g:5, r:5, gp:'5', p:5, melt:2750, boil:5017, dens:'8.57', e:'[Kr] 4d⁴ 5s¹', disc:'1801 年 • Charles Hatchett', desc:'高熔點、具延展性的灰色過渡金屬。鈮鈦合金在低溫下具有優異超導性，是大型強子對撞機（LHC）與醫院 MRI 超導磁鐵線圈的標準材料。' },
+      { n:42, s:'Mo', zh:'鉬', en:'Molybdenum', m:'95.95', c:'transition', g:6, r:5, gp:'6', p:5, melt:2896, boil:4912, dens:'10.22', e:'[Kr] 4d⁵ 5s¹', disc:'1778 年 • Carl Wilhelm Scheele', desc:'熔點高達 2,623°C 的銀白色難熔金屬，能大幅提升合金鋼的高溫強度與耐蝕性，用於噴射引擎零件、石油加氫脫硫催化劑與固態潤滑劑（二硫化鉬）。' },
+      { n:43, s:'Tc', zh:'鎝', en:'Technetium', m:'(98)', c:'transition', g:7, r:5, gp:'7', p:5, melt:2430, boil:4538, dens:'11.5', e:'[Kr] 4d⁵ 5s²', disc:'1937 年 • Carlo Perrier, Emilio Segrè', desc:'原子序最小的純放射性元素（無穩定同位素），也是首個人工合成的元素。亞穩態同位素 Tc-99m 是核子醫學中最廣泛使用的放射性診斷示蹤劑。' },
+      { n:44, s:'Ru', zh:'釕', en:'Ruthenium', m:'101.07', c:'transition', g:8, r:5, gp:'8', p:5, melt:2607, boil:4423, dens:'12.37', e:'[Kr] 4d⁷ 5s¹', disc:'1844 年 • Karl Ernst Claus', desc:'稀有的鉑族貴金屬，在室溫下極抗酸鹼腐蝕。用於提高鉑和鈀的硬度、製造高耐磨電氣接點、晶片電阻器及先進半導體製程阻擋層。' },
+      { n:45, s:'Rh', zh:'銠', en:'Rhodium', m:'102.91', c:'transition', g:9, r:5, gp:'9', p:5, melt:2237, boil:3968, dens:'12.41', e:'[Kr] 4d⁸ 5s¹', disc:'1803 年 • William Hyde Wollaston', desc:'世界上最昂貴的貴金屬之一，具有極高反射率與卓越催化活性。超過 80% 的銠用於汽車三元觸媒轉化器以減少氮氧化物排放，也用於白金珠寶電鍍。' },
+      { n:46, s:'Pd', zh:'鈀', en:'Palladium', m:'106.42', c:'transition', g:10, r:5, gp:'10', p:5, melt:1828.05, boil:3236, dens:'12.02', e:'[Kr] 4d¹⁰', disc:'1803 年 • William Hyde Wollaston', desc:'銀白色鉑族金屬，在室溫下能吸收自身體積高達 900 倍的氫氣。廣泛應用於汽車觸媒轉化器、氫氣純化膜、積層陶瓷電容（MLCC）與珠寶。' },
+      { n:47, s:'Ag', zh:'銀', en:'Silver', m:'107.87', c:'transition', g:11, r:5, gp:'11', p:5, melt:1234.93, boil:2435, dens:'10.501', e:'[Kr] 4d¹⁰ 5s¹', disc:'史前時代已知', desc:'所有金屬中導電率、導熱率與可見光反射率最高的元素。自古用作貨幣與飾品，現代大量用於太陽能電池導電銀漿、電子接點與抗菌醫材。' },
+      { n:48, s:'Cd', zh:'鎘', en:'Cadmium', m:'112.41', c:'transition', g:12, r:5, gp:'12', p:5, melt:594.22, boil:1040, dens:'8.69', e:'[Kr] 4d¹⁰ 5s²', disc:'1817 年 • Karl Samuel Leberecht Hermann', desc:'質軟、藍白色的有毒重金屬，常與鋅礦伴生。曾廣泛用於鎳鎘充電電池與鮮豔顏料，現因環保法規受限，主要用於碲化鎘太陽能電池與核反應爐控制棒。' },
+      { n:49, s:'In', zh:'銦', en:'Indium', m:'114.82', c:'post-transition', g:13, r:5, gp:'13', p:5, melt:429.75, boil:2345, dens:'7.31', e:'[Kr] 4d¹⁰ 5s² 5p¹', disc:'1863 年 • Ferdinand Reich, Hieronymous Richter', desc:'極軟、可用指甲劃出痕跡的銀白色金屬，彎曲時會發出獨特的「哭聲」。氧化銦錫（ITO）同時具備透明與導電特性，是所有觸控螢幕與液晶顯示器的核心。' },
+      { n:50, s:'Sn', zh:'錫', en:'Tin', m:'118.71', c:'post-transition', g:14, r:5, gp:'14', p:5, melt:505.08, boil:2875, dens:'7.287', e:'[Kr] 4d¹⁰ 5s² 5p²', disc:'史前時代已知', desc:'延展性佳、抗腐蝕的低熔點金屬。古代與銅熔煉開啟了青銅器時代；現代無鉛焊錫（錫銀銅合金）是組裝所有電子電路板的必需材料，亦用於馬口鐵罐頭。' },
+      { n:51, s:'Sb', zh:'銻', en:'Antimony', m:'121.76', c:'metalloid', g:15, r:5, gp:'15', p:5, melt:903.78, boil:1860, dens:'6.685', e:'[Kr] 4d¹⁰ 5s² 5p³', disc:'史前時代已知', desc:'帶有金屬光澤的脆性類金屬，凝固時體積會微幅膨脹。用於鉛酸電池極板硬化、塑膠與紡織品阻燃劑（三氧化二銻）及紅外線偵測器。' },
+      { n:52, s:'Te', zh:'碲', en:'Tellurium', m:'127.60', c:'metalloid', g:16, r:5, gp:'16', p:5, melt:722.66, boil:1261, dens:'6.232', e:'[Kr] 4d¹⁰ 5s² 5p⁴', disc:'1782 年 • Franz-Joseph Müller von Reichenstein', desc:'銀白色脆性類金屬，化學性質與硒、硫相似。主要用於高效能碲化鎘（CdTe）薄膜太陽能電池、熱電致冷晶片與可重寫光碟相變材料。' },
+      { n:53, s:'I', zh:'碘', en:'Iodine', m:'126.90', c:'halogen', g:17, r:5, gp:'17', p:5, melt:386.85, boil:457.4, dens:'4.93', e:'[Kr] 4d¹⁰ 5s² 5p⁵', disc:'1811 年 • Bernard Courtois', desc:'紫黑色具金屬光澤的固體鹵素，受熱極易直接昇華為紫色氣體。人體合成甲狀腺素的必需元素，也用於醫療消毒優碘、LCD 偏光片與顯影劑。' },
+      { n:54, s:'Xe', zh:'氙', en:'Xenon', m:'131.29', c:'noble', g:18, r:5, gp:'18', p:5, melt:161.4, boil:165.03, dens:'0.005887', e:'[Kr] 4d¹⁰ 5s² 5p⁶', disc:'1898 年 • William Ramsay, Morris Travers', desc:'稀有且較重的惰性氣體，在電場激發下發出亮藍色光芒。廣泛用於太空船離子推進器推進劑、汽車高強度氙氣頭燈、電影放映機及全身麻醉劑。' },
+      { n:55, s:'Cs', zh:'銫', en:'Cesium', m:'132.91', c:'alkali', g:1, r:6, gp:'1', p:6, melt:301.59, boil:944, dens:'1.873', e:'[Xe] 6s¹', disc:'1860 年 • Robert Bunsen, Gustav Kirchhoff', desc:'帶有淡金色的極活潑鹼金屬，熔點僅 28.4°C，在自然界穩定元素中電負度最低。國際單位制「秒」的定義即基於銫-133 原子鐘的超精細躍遷頻率。' },
+      { n:56, s:'Ba', zh:'鋇', en:'Barium', m:'137.33', c:'alkaline', g:2, r:6, gp:'2', p:6, melt:1000, boil:2170, dens:'3.594', e:'[Xe] 6s²', disc:'1808 年 • Humphry Davy', desc:'軟質銀白色鹼土金屬，化學活性極高。不溶於水的硫酸鋇因能阻擋 X 光，被廣泛用作消化道「鋇餐」攝影造影劑，也用於石油鑽井泥漿加重劑。' },
+      
+      // Lanthanides (57 - 71) -> Row 9, Col 4 to 18
+      { n:57, s:'La', zh:'鑭', en:'Lanthanum', m:'138.91', c:'lanthanide', g:4, r:9, gp:'鑭系', p:6, melt:1193, boil:3737, dens:'6.145', e:'[Xe] 5d¹ 6s²', disc:'1839 年 • Carl Gustaf Mosander', desc:'鑭系元素的首個成員，質軟可延展。大量用於混合動力車鎳氫電池負極儲氫合金、高折射率相機鏡頭玻璃以及石油裂解催化劑。' },
+      { n:58, s:'Ce', zh:'鈰', en:'Cerium', m:'140.12', c:'lanthanide', g:5, r:9, gp:'鑭系', p:6, melt:1068, boil:3716, dens:'6.77', e:'[Xe] 4f¹ 5d¹ 6s²', disc:'1803 年 • Jöns Jacob Berzelius, Wilhelm Hisinger', desc:'含量最豐富的稀土元素，約佔地殼稀土總量的一半。二氧化鈰是精密光學玻璃與半導體晶圓最佳拋光粉，亦用於汽車觸媒轉化器與打火石。' },
+      { n:59, s:'Pr', zh:'鐠', en:'Praseodymium', m:'140.91', c:'lanthanide', g:6, r:9, gp:'鑭系', p:6, melt:1208, boil:3793, dens:'6.773', e:'[Xe] 4f³ 6s²', disc:'1885 年 • Carl Auer von Welsbach', desc:'銀白色軟質稀土金屬，暴露於空氣會緩慢生成綠色氧化層。與釹搭配製造高強度永久磁鐵，並用於焊工護目鏡（過濾黃光）與黃色陶瓷顏料。' },
+      { n:60, s:'Nd', zh:'釹', en:'Neodymium', m:'144.24', c:'lanthanide', g:7, r:9, gp:'鑭系', p:6, melt:1297, boil:3347, dens:'7.007', e:'[Xe] 4f⁴ 6s²', disc:'1885 年 • Carl Auer von Welsbach', desc:'現代綠能與電子科技核心稀土元素。釹鐵硼（NdFeB）是當今磁力最強的商用永久磁鐵，廣泛應用於風力發電機、電動車馬達、硬碟與耳機單體。' },
+      { n:61, s:'Pm', zh:'鉕', en:'Promethium', m:'(145)', c:'lanthanide', g:8, r:9, gp:'鑭系', p:6, melt:1315, boil:3273, dens:'7.26', e:'[Xe] 4f⁵ 6s²', disc:'1945 年 • Jacob A. Marinsky, Lawrence E. Glendenin', desc:'鑭系中唯一的純放射性元素，地球天然含量極微，主要從核反應爐裂變產物中提取。用於航太探測器核電池（放射性同位素熱電機）與發光塗料。' },
+      { n:62, s:'Sm', zh:'釤', en:'Samarium', m:'150.36', c:'lanthanide', g:9, r:9, gp:'鑭系', p:6, melt:1345, boil:2067, dens:'7.52', e:'[Xe] 4f⁶ 6s²', disc:'1879 年 • Lecoq de Boisbaudran', desc:'中等硬度的銀白色稀土金屬。釤鈷磁鐵具有極高的居里溫度與抗退磁能力，在極高溫環境（如飛彈導引系統、噴射機感測器）表現優於釹磁鐵。' },
+      { n:63, s:'Eu', zh:'銪', en:'Europium', m:'151.96', c:'lanthanide', g:10, r:9, gp:'鑭系', p:6, melt:1099, boil:1802, dens:'5.243', e:'[Xe] 4f⁷ 6s²', disc:'1901 年 • Eugène-Anatole Demarçay', desc:'化學性質最活潑的稀土元素，硬度接近鉛。因具備卓越的紅色與藍色螢光發光效率，廣泛用於歐元紙鈔防偽螢光墨水、LED 燈具與顯示器螢光粉。' },
+      { n:64, s:'Gd', zh:'釓', en:'Gadolinium', m:'157.25', c:'lanthanide', g:11, r:9, gp:'鑭系', p:6, melt:1585, boil:3546, dens:'7.895', e:'[Xe] 4f⁷ 5d¹ 6s²', disc:'1880 年 • Jean Charles Galissard de Marignac', desc:'擁有所有穩定核種中最高的熱中子捕獲截面，且具強烈順磁性。釓螯合物是醫院磁振造影（MRI）最常用的靜脈注射顯影劑，亦用於磁製冷技術。' },
+      { n:65, s:'Tb', zh:'鋱', en:'Terbium', m:'158.93', c:'lanthanide', g:12, r:9, gp:'鑭系', p:6, melt:1629, boil:3503, dens:'8.229', e:'[Xe] 4f⁹ 6s²', disc:'1843 年 • Carl Gustaf Mosander', desc:'軟質銀白色稀土金屬。主要用於省電燈泡與螢幕的綠色螢光粉、高溫燃料電池穩定劑，以及磁致伸縮合金（Terfenol-D，用於聲納與精密致動器）。' },
+      { n:66, s:'Dy', zh:'鏑', en:'Dysprosium', m:'162.50', c:'lanthanide', g:13, r:9, gp:'鑭系', p:6, melt:1680, boil:2840, dens:'8.55', e:'[Xe] 4f¹⁰ 6s²', disc:'1886 年 • Lecoq de Boisbaudran', desc:'具有極高磁化率的稀土元素。在釹鐵硼磁鐵中添加少量鏑，可大幅提高磁鐵在高溫運轉下的抗退磁能力，對電動車驅動馬達至關重要。' },
+      { n:67, s:'Ho', zh:'鈥', en:'Holmium', m:'164.93', c:'lanthanide', g:14, r:9, gp:'鑭系', p:6, melt:1734, boil:2993, dens:'8.795', e:'[Xe] 4f¹¹ 6s²', disc:'1878 年 • Marc Delafontaine, Jacques-Louis Soret', desc:'擁有所有天然元素中最強的磁矩。用於製造最強人工磁場的磁極聚磁器、醫療微創手術使用的鈥雷射（2.1 微米波長）及核反應爐中子吸收棒。' },
+      { n:68, s:'Er', zh:'鉺', en:'Erbium', m:'167.26', c:'lanthanide', g:15, r:9, gp:'鑭系', p:6, melt:1802, boil:3141, dens:'9.066', e:'[Xe] 4f¹² 6s²', disc:'1843 年 • Carl Gustaf Mosander', desc:'粉紅色離子使其氧化鉺常用作玻璃與陶瓷的粉紅著色劑。摻鉺光纖放大器（EDFA）能直接放大光訊號，是現代跨洋高速光纖通訊網路的核心組件。' },
+      { n:69, s:'Tm', zh:'銩', en:'Thulium', m:'168.93', c:'lanthanide', g:16, r:9, gp:'鑭系', p:6, melt:1818, boil:2223, dens:'9.321', e:'[Xe] 4f¹³ 6s²', disc:'1879 年 • Per Teodor Cleve', desc:'自然界第二稀有的稀土元素（僅次於鉕）。經過中子照射的銩可作為便攜式醫療與工業無損檢測 X 光機的微型輻射源，無需外接電源即可運作。' },
+      { n:70, s:'Yb', zh:'鐿', en:'Ytterbium', m:'173.05', c:'lanthanide', g:17, r:9, gp:'鑭系', p:6, melt:1097, boil:1469, dens:'6.965', e:'[Xe] 4f¹⁴ 6s²', disc:'1878 年 • Jean Charles Galissard de Marignac', desc:'質軟且具延展性的稀土金屬。摻鐿光纖雷射器是工業金屬切割與焊接的主力；此外，鐿原子光學晶格鐘是目前世界上計時最精準的原子鐘之一。' },
+      { n:71, s:'Lu', zh:'鎦', en:'Lutetium', m:'174.97', c:'lanthanide', g:18, r:9, gp:'鑭系', p:6, melt:1925, boil:3675, dens:'9.84', e:'[Xe] 4f¹⁴ 5d¹ 6s²', disc:'1907 年 • Georges Urbain, Carl Auer von Welsbach', desc:'鑭系最後一個元素，也是所有稀土中密度最高、硬度最大且最昂貴的金屬。矽酸鎦（LSO）閃爍晶體是高解析度正子斷層掃描（PET）醫療儀器的核心。' },
+
+      { n:72, s:'Hf', zh:'鉿', en:'Hafnium', m:'178.49', c:'transition', g:4, r:6, gp:'4', p:6, melt:2506, boil:4876, dens:'13.31', e:'[Xe] 4f¹⁴ 5d² 6s²', disc:'1923 年 • Dirk Coster, George de Hevesy', desc:'化學性質與鋯極為相似，但中子吸收能力卻與鋯完全相反（極高），因此專門用於核潛艦與核電廠的控制棒。氧化鉿也是先進半導體製程的高介電常數材料。' },
+      { n:73, s:'Ta', zh:'鉭', en:'Tantalum', m:'180.95', c:'transition', g:5, r:6, gp:'5', p:6, melt:3290, boil:5731, dens:'16.654', e:'[Xe] 4f¹⁴ 5d³ 6s²', disc:'1802 年 • Anders Gustaf Ekeberg', desc:'極抗酸蝕、高熔點的藍灰色重金屬，且具有卓越的生物相容性。大量用於製造體積小、電容量大的手機與電腦鉭質電容器，以及外科手術植體。' },
+      { n:74, s:'W', zh:'鎢', en:'Tungsten', m:'183.84', c:'transition', g:6, r:6, gp:'6', p:6, melt:3695, boil:5828, dens:'19.25', e:'[Xe] 4f¹⁴ 5d⁴ 6s²', disc:'1783 年 • Juan José & Fausto Elhuyar', desc:'所有純金屬中熔點最高（3,422°C）且抗拉強度極高的元素。碳化鎢（鎢鋼）硬度接近鑽石，廣泛用於切削刀具、鑽頭、穿甲彈芯與高溫燈絲。' },
+      { n:75, s:'Re', zh:'錸', en:'Rhenium', m:'186.21', c:'transition', g:7, r:6, gp:'7', p:6, melt:3459, boil:5869, dens:'21.02', e:'[Xe] 4f¹⁴ 5d⁵ 6s²', disc:'1925 年 • Walter Noddack, Ida Tacke, Otto Berg', desc:'地殼中最稀有的穩定元素之一，熔點僅次於鎢和碳。加入鎳基超合金中可大幅提升耐高溫抗潛變能力，是戰鬥機與客機噴射引擎渦輪葉片的關鍵材料。' },
+      { n:76, s:'Os', zh:'鋨', en:'Osmium', m:'190.23', c:'transition', g:8, r:6, gp:'8', p:6, melt:3306, boil:5285, dens:'22.59', e:'[Xe] 4f¹⁴ 5d⁶ 6s²', disc:'1803 年 • Smithson Tennant', desc:'自然界密度最高的穩定元素（22.59 g/cm³，約為鉛的兩倍），呈淡藍色光澤且極為堅硬。主要與鉑、銥製成超耐磨合金，用於高級鋼筆筆尖與電氣接點。' },
+      { n:77, s:'Ir', zh:'銥', en:'Iridium', m:'192.22', c:'transition', g:9, r:6, gp:'9', p:6, melt:2719, boil:4701, dens:'22.56', e:'[Xe] 4f¹⁴ 5d⁷ 6s²', disc:'1803 年 • Smithson Tennant', desc:'抗腐蝕能力最強的金屬，即使在 2,000°C 高溫下仍能抵抗王水侵蝕。地層中異常高濃度的銥層（K-Pg 界線）是小行星撞擊導致恐龍滅絕的關鍵證據。' },
+      { n:78, s:'Pt', zh:'鉑', en:'Platinum', m:'195.08', c:'transition', g:10, r:6, gp:'10', p:6, melt:2041.4, boil:4098, dens:'21.46', e:'[Xe] 4f¹⁴ 5d⁹ 6s¹', disc:'1735 年 • Antonio de Ulloa（南美古文明早已知曉）', desc:'俗稱白金，稀有且極具延展性的銀白色貴金屬。是氫燃料電池質子交換膜催化劑、汽車排氣觸媒、實驗室耐高溫坩堝、抗癌藥物順鉑與高級珠寶的關鍵材料。' },
+      { n:79, s:'Au', zh:'金', en:'Gold', m:'196.97', c:'transition', g:11, r:6, gp:'11', p:6, melt:1337.33, boil:3129, dens:'19.282', e:'[Xe] 4f¹⁴ 5d¹⁰ 6s¹', disc:'史前時代已知', desc:'延展性最強的金屬（1 克黃金可拉成數公里細絲），化學性質極為穩定永不生鏽。除作為全球金融儲備與珠寶外，亦廣泛用於高可靠性半導體晶片接線。' },
+      { n:80, s:'Hg', zh:'汞', en:'Mercury', m:'200.59', c:'transition', g:12, r:6, gp:'12', p:6, melt:234.43, boil:629.88, dens:'13.5336', e:'[Xe] 4f¹⁴ 5d¹⁰ 6s²', disc:'史前時代已知', desc:'俗稱水銀，常溫常壓下唯一的液態金屬，具有高表面張力與高密度。因具神經毒性與生物累積效應，傳統溫度計與血壓計已逐步淘汰，目前仍用於特定工業與日光燈管。' },
+      { n:81, s:'Tl', zh:'鉈', en:'Thallium', m:'204.38', c:'post-transition', g:13, r:6, gp:'13', p:6, melt:577, boil:1746, dens:'11.85', e:'[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p¹', disc:'1861 年 • William Crookes', desc:'外觀類似錫的軟質灰白色劇毒重金屬，易在空氣中氧化變暗。過去曾作殺鼠劑，現主要用於特殊紅外線光學晶體、低熔點玻璃與心臟負荷核醫顯影劑（Tl-201）。' },
+      { n:82, s:'Pb', zh:'鉛', en:'Lead', m:'207.2', c:'post-transition', g:14, r:6, gp:'14', p:6, melt:600.61, boil:2022, dens:'11.342', e:'[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p²', disc:'史前時代已知', desc:'密度高、質軟且熔點低的重金屬，對 X 光與伽馬射線具有極佳屏蔽效果。目前超過 80% 的鉛用於汽車鉛酸蓄電池，亦是醫院放射科防護牆與防護衣的主要材料。' },
+      { n:83, s:'Bi', zh:'鉍', en:'Bismuth', m:'208.98', c:'post-transition', g:15, r:6, gp:'15', p:6, melt:544.7, boil:1837, dens:'9.807', e:'[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p³', disc:'1753 年 • Claude François Geoffroy（中世紀已知）', desc:'具有極長半衰期（超過宇宙年齡十億倍）的微弱放射性重金屬，毒性極低。熔融凝固時會形成彩虹色氧化膜階梯狀晶體，廣泛用作無毒鉛替代品與腸胃藥物成分。' },
+      { n:84, s:'Po', zh:'釙', en:'Polonium', m:'(209)', c:'post-transition', g:16, r:6, gp:'16', p:6, melt:527, boil:1235, dens:'9.32', e:'[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁴', disc:'1898 年 • Marie Curie, Pierre Curie', desc:'居禮夫婦從瀝青鈾礦中發現的強放射性金屬，以其祖國波蘭命名。釋放高能量 α 粒子，曾用於太空衛星熱源與工業消除靜電刷，具有極強輻射毒性。' },
+      { n:85, s:'At', zh:'砈', en:'Astatine', m:'(210)', c:'halogen', g:17, r:6, gp:'17', p:6, melt:575, boil:610, dens:'~7', e:'[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁵', disc:'1940 年 • Dale R. Corson, Kenneth Ross MacKenzie, Emilio Segrè', desc:'地殼中最稀有的天然元素，任一時刻全球地殼總量估計不到 1 克。所有同位素皆具強放射性且半衰期極短（最長僅 8.1 小時），At-211 正在研究用於靶向 α 粒子癌症治療。' },
+      { n:86, s:'Rn', zh:'氡', en:'Radon', m:'(222)', c:'noble', g:18, r:6, gp:'18', p:6, melt:202, boil:211.3, dens:'0.00973', e:'[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁶', disc:'1900 年 • Friedrich Ernst Dorn', desc:'無色無味的放射性惰性氣體，由花崗岩與土壤中的鈾、釷衰變產生。容易積聚在通風不良的地下室，是僅次於吸菸的第二大肺癌致病因子。' },
+      { n:87, s:'Fr', zh:'鍅', en:'Francium', m:'(223)', c:'alkali', g:1, r:7, gp:'1', p:7, melt:300, boil:950, dens:'~1.87', e:'[Rn] 7s¹', disc:'1939 年 • Marguerite Perey', desc:'最後一個在自然界中發現的元素，極不穩定且具有強烈放射性，最穩定同位素半衰期僅 22 分鐘。因衰變釋放的巨大熱量會使其瞬間氣化，從未有人見過肉眼可見的純鍅。' },
+      { n:88, s:'Ra', zh:'鐳', en:'Radium', m:'(226)', c:'alkaline', g:2, r:7, gp:'2', p:7, melt:973, boil:2010, dens:'5.5', e:'[Rn] 7s²', disc:'1898 年 • Marie Curie, Pierre Curie', desc:'居禮夫婦發現的強放射性鹼土金屬，純金屬在黑暗中會因激發周圍氮氣而發出幽藍色螢光。早期曾用於夜光手錶塗料與癌症放療，現已被更安全的同位素取代。' },
+
+      // Actinides (89 - 103) -> Row 10, Col 4 to 18
+      { n:89, s:'Ac', zh:'錒', en:'Actinium', m:'(227)', c:'actinide', g:4, r:10, gp:'錒系', p:7, melt:1323, boil:3471, dens:'10.07', e:'[Rn] 6d¹ 7s²', disc:'1899 年 • André-Louis Debierne', desc:'錒系元素的首個成員，放射性極強（比鐳強約 150 倍），在黑暗中會發出淡藍色光芒。Ac-225 是目前核子醫學領域極受矚目的標靶 α 粒子抗癌藥物同位素。' },
+      { n:90, s:'Th', zh:'釷', en:'Thorium', m:'232.04', c:'actinide', g:5, r:10, gp:'錒系', p:7, melt:2115, boil:5061, dens:'11.72', e:'[Rn] 6d² 7s²', disc:'1829 年 • Jöns Jacob Berzelius', desc:'地殼含量約為鈾的三倍，半衰期長達 140 億年。二氧化釷熔點極高，曾用於煤氣燈紗罩與高級鏡頭玻璃；現代正在發展更安全、核廢料更少的「釷基熔鹽核反應爐」。' },
+      { n:91, s:'Pa', zh:'鏷', en:'Protactinium', m:'231.04', c:'actinide', g:6, r:10, gp:'錒系', p:7, melt:1841, boil:4300, dens:'15.37', e:'[Rn] 5f² 6d¹ 7s²', disc:'1913 年 • Kasimir Fajans, Oswald Helmuth Göhring', desc:'銀灰色緻密放射性金屬，是鈾衰變鏈中的稀有中間產物，具有極強輻射毒性。因提取極為困難且無商業用途，幾乎僅用於基礎核物理與海洋古氣候地質定年研究。' },
+      { n:92, s:'U', zh:'鈾', en:'Uranium', m:'238.03', c:'actinide', g:7, r:10, gp:'錒系', p:7, melt:1405.3, boil:4404, dens:'18.95', e:'[Rn] 5f³ 6d¹ 7s²', disc:'1789 年 • Martin Heinrich Klaproth', desc:'自然界大量存在原子序最大的元素，密度極高。同位素 U-235 能夠維持核裂變連鎖反應，是現代核能發電廠與核武器的核心燃料；貧鈾則用於戰車裝甲與配重。' },
+      { n:93, s:'Np', zh:'錼', en:'Neptunium', m:'(237)', c:'actinide', g:8, r:10, gp:'錒系', p:7, melt:917, boil:4175, dens:'20.45', e:'[Rn] 5f⁴ 6d¹ 7s²', disc:'1940 年 • Edwin McMillan, Philip Abelson', desc:'首個人工合成的超鈾元素，依海王星（Neptune）命名。主要作為核反應爐的副產物生成，用於製造太空探測器核電池所需的鈽-238 以及高能中子偵測器。' },
+      { n:94, s:'Pu', zh:'鈽', en:'Plutonium', m:'(244)', c:'actinide', g:9, r:10, gp:'錒系', p:7, melt:912.5, boil:3501, dens:'19.84', e:'[Rn] 5f⁶ 7s²', disc:'1940 年 • Glenn T. Seaborg 等人', desc:'依冥王星命名的人工合成重元素，具有多達六種同素異形體且觸感溫熱（因 α 衰變產熱）。Pu-239 是核武器與混合氧化物核燃料核心；Pu-238 則為航海家號與火星車提供數十年電力。' },
+      { n:95, s:'Am', zh:'鋂', en:'Americium', m:'(243)', c:'actinide', g:10, r:10, gp:'錒系', p:7, melt:1449, boil:2880, dens:'13.69', e:'[Rn] 5f⁷ 7s²', disc:'1944 年 • Glenn T. Seaborg 等人', desc:'以美洲（Americas）命名的超鈾元素，最常見於日常生活的超鈾元素——微量 Am-241 被封裝在幾乎每個家庭與辦公室的「離子感煙式火災警報器」中。' },
+      { n:96, s:'Cm', zh:'鋦', en:'Curium', m:'(247)', c:'actinide', g:11, r:10, gp:'錒系', p:7, melt:1613, boil:3383, dens:'13.51', e:'[Rn] 5f⁷ 6d¹ 7s²', disc:'1944 年 • Glenn T. Seaborg 等人', desc:'為紀念居禮夫婦（Pierre & Marie Curie）而命名，強放射性使其在黑暗中發出紫紅色光芒。廣泛用於火星探測車（如好奇號、毅力號）的 α 粒子 X 射線光譜儀（APXS）分析岩石成分。' },
+      { n:97, s:'Bk', zh:'鉳', en:'Berkelium', m:'(247)', c:'actinide', g:12, r:10, gp:'錒系', p:7, melt:1259, boil:2900, dens:'14.79', e:'[Rn] 5f⁹ 7s²', disc:'1949 年 • Stanley G. Thompson, Glenn T. Seaborg 等人', desc:'以發現地美國加州大學柏克萊分校命名。產量極微（每次僅毫克級），主要用於基礎化學研究，以及作為合成更重超重元素（如 117 號元素 Ts）的靶材。' },
+      { n:98, s:'Cf', zh:'鉲', en:'Californium', m:'(251)', c:'actinide', g:13, r:10, gp:'錒系', p:7, melt:1173, boil:1743, dens:'15.1', e:'[Rn] 5f¹⁰ 7s²', disc:'1950 年 • Stanley G. Thompson, Glenn T. Seaborg 等人', desc:'以美國加州命名。同位素 Cf-252 是極強的中子發射源（1 微克每分鐘釋放超過 1.7 億個中子），用於核反應爐啟動中子源、油井地層探測與飛機金屬疲勞中子照相檢測。' },
+      { n:99, s:'Es', zh:'鑀', en:'Einsteinium', m:'(252)', c:'actinide', g:14, r:10, gp:'錒系', p:7, melt:1133, boil:1269, dens:'8.84', e:'[Rn] 5f¹¹ 7s²', disc:'1952 年 • Albert Ghiorso 等人', desc:'以愛因斯坦命名，最初在 1952 年首顆氫彈試爆的珊瑚礁殘骸中被意外發現。極具強放射性且半衰期短，僅用於實驗室基礎超重元素合成研究。' },
+      { n:100, s:'Fm', zh:'鐨', en:'Fermium', m:'(257)', c:'actinide', g:15, r:10, gp:'錒系', p:7, melt:1800, boil:null, dens:'~9.7', e:'[Rn] 5f¹² 7s²', disc:'1952 年 • Albert Ghiorso 等人', desc:'以核物理學家恩里科·費米（Enrico Fermi）命名，同樣首次發現於 1952 年氫彈試爆殘骸。是透過中子捕獲所能合成的最重元素，無法製備出肉眼可見的宏觀樣品。' },
+      { n:101, s:'Md', zh:'鍆', en:'Mendelevium', m:'(258)', c:'actinide', g:16, r:10, gp:'錒系', p:7, melt:1100, boil:null, dens:'~10.3', e:'[Rn] 5f¹³ 7s²', disc:'1955 年 • Albert Ghiorso, Glenn T. Seaborg 等人', desc:'為致敬元素週期表之父門得列夫（Dmitri Mendeleev）而命名。是首個必須「逐個原子」進行合成與化學鑑定的元素，僅用於科學研究。' },
+      { n:102, s:'No', zh:'鍩', en:'Nobelium', m:'(259)', c:'actinide', g:17, r:10, gp:'錒系', p:7, melt:1100, boil:null, dens:'~9.9', e:'[Rn] 5f¹⁴ 7s²', disc:'1958 年 • 杜布納聯合核研究所 / 勞倫斯柏克萊實驗室', desc:'以諾貝爾獎創辦人阿爾弗雷德·諾貝爾命名。人工合成的放射性元素，在水溶液中主要呈現穩定的 +2 價態（與多數錒系元素的 +3 價不同），僅供核化學研究。' },
+      { n:103, s:'Lr', zh:'鐒', en:'Lawrencium', m:'(266)', c:'actinide', g:18, r:10, gp:'錒系', p:7, melt:1900, boil:null, dens:'~15.6', e:'[Rn] 5f¹⁴ 7s² 7p¹', disc:'1961 年 • Albert Ghiorso 等人', desc:'以迴旋加速器發明人歐內斯特·勞倫斯命名，是錒系元素的最後一員。由於強烈的相對論效應，其最外層電子排布預計為 7p¹ 而非傳統的 6d¹。' },
+
+      { n:104, s:'Rf', zh:'鑪', en:'Rutherfordium', m:'(267)', c:'transition', g:4, r:7, gp:'4', p:7, melt:2400, boil:5800, dens:'~23.2', e:'[Rn] 5f¹⁴ 6d² 7s²', disc:'1964 年 • 杜布納 / 柏克萊實驗室', desc:'首個超錒系（Transactinide）元素，以原子核物理學之父歐內斯特·拉塞福命名。人工合成且半衰期極短（約 1.3 小時），化學性質與鉿相似。' },
+      { n:105, s:'Db', zh:'𨧀', en:'Dubnium', m:'(268)', c:'transition', g:5, r:7, gp:'5', p:7, melt:null, boil:null, dens:'~29.3', e:'[Rn] 5f¹⁴ 6d³ 7s²', disc:'1968 年 • 杜布納 / 柏克萊實驗室', desc:'以俄羅斯核物理重鎮杜布納（Dubna）命名。人工合成放射性元素，最穩定同位素半衰期約 28 小時，僅在粒子加速器實驗室中微量製備以研究相對論效應。' },
+      { n:106, s:'Sg', zh:'𨭎', en:'Seaborgium', m:'(269)', c:'transition', g:6, r:7, gp:'6', p:7, melt:null, boil:null, dens:'~35.0', e:'[Rn] 5f¹⁴ 6d⁴ 7s²', disc:'1974 年 • 勞倫斯柏克萊國家實驗室', desc:'以發現十種超鈾元素的美國化學家格倫·西博格（Glenn T. Seaborg）命名，是歷史上首個以當時仍在世科學家命名的元素。實驗證實其化學行為類似鎢與鉬。' },
+      { n:107, s:'Bh', zh:'𨨏', en:'Bohrium', m:'(270)', c:'transition', g:7, r:7, gp:'7', p:7, melt:null, boil:null, dens:'~37.1', e:'[Rn] 5f¹⁴ 6d⁵ 7s²', disc:'1981 年 • 德國重離子研究所（GSI）', desc:'以丹麥量子物理學先驅尼爾斯·波耳（Niels Bohr）命名。人工合成極不穩定元素，半衰期僅約一分鐘，氣相化學實驗顯示其性質與同族的錸相似。' },
+      { n:108, s:'Hs', zh:'𨭆', en:'Hassium', m:'(277)', c:'transition', g:8, r:7, gp:'8', p:7, melt:null, boil:null, dens:'~40.7', e:'[Rn] 5f¹⁴ 6d⁶ 7s²', disc:'1984 年 • 德國重離子研究所（GSI）', desc:'以發現地德國黑森邦（Hesse）的拉丁名命名。人工合成超重元素，實驗室曾成功合成揮發性的四氧化𨭆（HsO₄），證實其化學性質與同族的鋨高度一致。' },
+      { n:109, s:'Mt', zh:'䥑', en:'Meitnerium', m:'(278)', c:'transition', g:9, r:7, gp:'9', p:7, melt:null, boil:null, dens:'~37.4', e:'[Rn] 5f¹⁴ 6d⁷ 7s²', disc:'1982 年 • 德國重離子研究所（GSI）', desc:'為紀念共同發現核裂變現象的奧地利女物理學家莉澤·邁特納（Lise Meitner）而命名。極不穩定的人工合成元素，半衰期僅數秒，純粹用於核物理基礎研究。' },
+      { n:110, s:'Ds', zh:'鐽', en:'Darmstadtium', m:'(281)', c:'transition', g:10, r:7, gp:'10', p:7, melt:null, boil:null, dens:'~34.8', e:'[Rn] 5f¹⁴ 6d⁸ 7s²', disc:'1994 年 • 德國重離子研究所（GSI）', desc:'以發現地德國達姆施塔特（Darmstadt）命名。由鎳離子轟擊鉛靶人工合成，半衰期僅約 12 秒，理論預測為第 10 族超重貴金屬。' },
+      { n:111, s:'Rg', zh:'錀', en:'Roentgenium', m:'(282)', c:'transition', g:11, r:7, gp:'11', p:7, melt:null, boil:null, dens:'~28.7', e:'[Rn] 5f¹⁴ 6d⁹ 7s²', disc:'1994 年 • 德國重離子研究所（GSI）', desc:'為紀念發現 X 射線的首屆諾貝爾物理學獎得主威廉·倫琴（Wilhelm Röntgen）而命名。位於銅、銀、金正下方，因相對論效應預測其外觀可能呈現銀色而非金色。' },
+      { n:112, s:'Cn', zh:'鎶', en:'Copernicium', m:'(285)', c:'transition', g:12, r:7, gp:'12', p:7, melt:283, boil:340, dens:'~14.0', e:'[Rn] 5f¹⁴ 6d¹⁰ 7s²', disc:'1996 年 • 德國重離子研究所（GSI）', disc:'1996 年 • 德國重離子研究所（GSI）', desc:'為致敬提出日心說的天文學家尼古拉·哥白尼（Nicolaus Copernicus）而命名。極強的相對論效應使其揮發性極高，常溫下可能呈現氣態或極易揮發的液態金屬。' },
+      { n:113, s:'Nh', zh:'鉨', en:'Nihonium', m:'(286)', c:'post-transition', g:13, r:7, gp:'13', p:7, melt:700, boil:1400, dens:'~16', e:'[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p¹', disc:'2004 年 • 日本理化學研究所（RIKEN）', desc:'首個在亞洲（日本）發現並命名的元素，「Nihon」即日本之意。由鋅-70 離子高速轟擊鉍-209 靶核合成，半衰期約 10 秒。' },
+      { n:114, s:'Fl', zh:'鈇', en:'Flerovium', m:'(289)', c:'post-transition', g:14, r:7, gp:'14', p:7, melt:200, boil:380, dens:'~11.4', e:'[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p²', disc:'1998 年 • 杜布納聯合核研究所（JINR）', desc:'以蘇聯核物理學家格奧爾基·弗廖羅夫（Georgy Flyorov）命名。接近理論預測的「穩定島」區域，由於電子殼層封閉效應，其化學活性極低，行為近似惰性氣體。' },
+      { n:115, s:'Mc', zh:'鏌', en:'Moscovium', m:'(290)', c:'post-transition', g:15, r:7, gp:'15', p:7, melt:670, boil:1400, dens:'~13.5', e:'[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p³', disc:'2003 年 • 杜布納聯合核研究所 / 勞倫斯利佛摩實驗室', desc:'以俄羅斯莫斯科州（Moscow Oblast）命名。人工合成超重元素，半衰期僅約 0.65 秒，衰變過程會迅速轉化為 113 號元素鉨（Nh）。' },
+      { n:116, s:'Lv', zh:'鉝', en:'Livermorium', m:'(293)', c:'post-transition', g:16, r:7, gp:'16', p:7, melt:709, boil:1085, dens:'~12.9', e:'[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁴', disc:'2000 年 • 杜布納聯合核研究所 / 勞倫斯利佛摩實驗室', desc:'以美國勞倫斯利佛摩國家實驗室（Lawrence Livermore）及其所在城市命名。透過鈣-48 離子轟擊鋦-248 合成，半衰期僅約 53 毫秒。' },
+      { n:117, s:'Ts', zh:'鿬', en:'Tennessine', m:'(294)', c:'halogen', g:17, r:7, gp:'17', p:7, melt:723, boil:883, dens:'~7.2', e:'[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁵', disc:'2010 年 • 杜布納 / 橡樹嶺國家實驗室合作團隊', desc:'以美國田納西州（Tennessee，橡樹嶺國家實驗室所在地）命名，是目前已發現原子量第二高的元素。位於鹵素族最底部，但受相對論效應影響，其性質可能更接近類金屬。' },
+      { n:118, s:'Og', zh:'鿫', en:'Oganesson', m:'(294)', c:'noble', g:18, r:7, gp:'18', p:7, melt:325, boil:450, dens:'~7.2', e:'[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁶', disc:'2002 年 • 杜布納聯合核研究所 / 勞倫斯利佛摩實驗室', desc:'目前元素週期表最後一位（第 7 週期終點），為致敬超重元素合成先驅尤里·奧加涅相（Yuri Oganessian）而命名。雖位於惰性氣體族，理論計算顯示它在常溫下可能為固態且具較高反應性。' }
+    ];
+
+    // =========================================================================
+    // 3. STATE & DOM REFERENCES
+    // =========================================================================
+    let activeCategory = null;
+    let hoveredCategory = null;
+    let searchQuery = '';
+    let currentTempK = 298;
+    let selectedElement = null;
+
+    const ptableEl = document.getElementById('periodicTable');
+    const legendEl = document.getElementById('categoryLegend');
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearch');
+    const tempSlider = document.getElementById('tempSlider');
+    const tempDisplay = document.getElementById('tempDisplay');
+    const btnRoomTemp = document.getElementById('btnRoomTemp');
+    const btnReset = document.getElementById('btnReset');
+    const btnResetMobile = document.getElementById('btnResetMobile');
+
+    const countSolidEl = document.getElementById('countSolid');
+    const countLiquidEl = document.getElementById('countLiquid');
+    const countGasEl = document.getElementById('countGas');
+    const countUnknownEl = document.getElementById('countUnknown');
+
+    // Modal DOM
+    const modalEl = document.getElementById('elementModal');
+    const closeModalBtn = document.getElementById('closeModal');
+    const btnPrevEl = document.getElementById('btnPrevEl');
+    const btnNextEl = document.getElementById('btnNextEl');
+
+    // =========================================================================
+    // 4. HELPER FUNCTIONS
+    // =========================================================================
+    function getMatterState(el, tempK) {
+      if (el.melt === null && el.boil === null) return 'unknown';
+      if (el.boil !== null && tempK >= el.boil) return 'gas';
+      if (el.melt !== null && tempK >= el.melt) return 'liquid';
+      if (el.melt !== null && tempK < el.melt) return 'solid';
+      return 'unknown';
+    }
+
+    function getStateMeta(state) {
+      switch (state) {
+        case 'solid':   return { label: '固態 (Solid)',   dotClass: 'state-solid',   badgeClass: 'bg-slate-800 text-slate-200 border-slate-600' };
+        case 'liquid':  return { label: '液態 (Liquid)',  dotClass: 'state-liquid',  badgeClass: 'bg-sky-950/90 text-sky-300 border-sky-700' };
+        case 'gas':     return { label: '氣態 (Gas)',     dotClass: 'state-gas',     badgeClass: 'bg-rose-950/90 text-rose-300 border-rose-700' };
+        default:        return { label: '未知 (Unknown)', dotClass: 'state-unknown', badgeClass: 'bg-slate-900 text-slate-400 border-slate-700' };
+      }
+    }
+
+    function formatTemp(kelvin) {
+      if (kelvin === null || kelvin === undefined) return '未知 (Unknown)';
+      const celsius = (kelvin - 273.15).toFixed(1);
+      return `${kelvin} K (${celsius}°C)`;
+    }
+
+    // =========================================================================
+    // 5. RENDER LEGEND & PERIODIC TABLE
+    // =========================================================================
+    function renderLegend() {
+      legendEl.innerHTML = '';
+      Object.entries(CATEGORIES).forEach(([key, meta]) => {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.dataset.cat = key;
+        pill.className = `cat-pill text-xs font-medium px-2.5 py-1 rounded-lg border transition-all flex items-center gap-1.5 ${meta.badge} hover:brightness-125`;
+        pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-current opacity-85"></span><span>${meta.name}</span>`;
+
+        pill.addEventListener('mouseenter', () => {
+          hoveredCategory = key;
+          updateTableVisuals();
+        });
+        pill.addEventListener('mouseleave', () => {
+          hoveredCategory = null;
+          updateTableVisuals();
+        });
+        pill.addEventListener('click', () => {
+          activeCategory = (activeCategory === key) ? null : key;
+          updateLegendActiveState();
+          updateTableVisuals();
+        });
+
+        legendEl.appendChild(pill);
+      });
+    }
+
+    function updateLegendActiveState() {
+      document.querySelectorAll('.cat-pill').forEach(pill => {
+        const isSelected = pill.dataset.cat === activeCategory;
+        if (activeCategory) {
+          pill.style.opacity = isSelected ? '1' : '0.38';
+          pill.classList.toggle('ring-2', isSelected);
+          pill.classList.toggle('ring-white', isSelected);
+        } else {
+          pill.style.opacity = '1';
+          pill.classList.remove('ring-2', 'ring-white');
+        }
+      });
+    }
+
+    function renderPeriodicTable() {
+      ptableEl.innerHTML = '';
+
+      // Render 118 Element Tiles
+      ELEMENTS.forEach(el => {
+        const catMeta = CATEGORIES[el.c];
+        const tile = document.createElement('div');
+        tile.id = `el-tile-${el.n}`;
+        tile.dataset.num = el.n;
+        tile.className = `el-tile ${catMeta.css}`;
+        tile.style.gridColumn = el.g;
+        tile.style.gridRow = el.r;
+        tile.title = `${el.n}. ${el.zh} (${el.en}) - ${catMeta.name}`;
+
+        tile.innerHTML = `
+          <div class="flex items-center justify-between text-[10px] font-mono-tech leading-none">
+            <span class="text-slate-300/90 font-semibold">${el.n}</span>
+            <span class="state-dot" data-state-dot="${el.n}"></span>
+          </div>
+          <div class="el-sym text-base sm:text-lg font-extrabold font-mono-tech leading-tight text-center tracking-tight my-0.5">${el.s}</div>
+          <div class="text-[11px] font-bold text-slate-100 text-center leading-none truncate">${el.zh}</div>
+          <div class="text-[9px] font-mono-tech text-slate-400 text-center leading-none mt-0.5 truncate">${el.m}</div>
+        `;
+
+        tile.addEventListener('click', () => openElementModal(el.n));
+        ptableEl.appendChild(tile);
+      });
+
+      // Placeholder marker for 57-71 Lanthanides in main grid (Row 6, Col 3)
+      const laMarker = document.createElement('div');
+      laMarker.className = 'rounded-md border border-pink-500/35 bg-pink-950/25 flex flex-col items-center justify-center p-1 text-center cursor-pointer hover:bg-pink-900/40 transition';
+      laMarker.style.gridColumn = 3;
+      laMarker.style.gridRow = 6;
+      laMarker.innerHTML = `
+        <span class="text-[10px] font-mono-tech text-pink-300 font-bold">57–71</span>
+        <span class="text-[11px] font-bold text-pink-200 mt-0.5">鑭系</span>
+      `;
+      laMarker.addEventListener('click', () => {
+        activeCategory = (activeCategory === 'lanthanide') ? null : 'lanthanide';
+        updateLegendActiveState();
+        updateTableVisuals();
+      });
+      ptableEl.appendChild(laMarker);
+
+      // Placeholder marker for 89-103 Actinides in main grid (Row 7, Col 3)
+      const acMarker = document.createElement('div');
+      acMarker.className = 'rounded-md border border-cyan-500/35 bg-cyan-950/25 flex flex-col items-center justify-center p-1 text-center cursor-pointer hover:bg-cyan-900/40 transition';
+      acMarker.style.gridColumn = 3;
+      acMarker.style.gridRow = 7;
+      acMarker.innerHTML = `
+        <span class="text-[10px] font-mono-tech text-cyan-300 font-bold">89–103</span>
+        <span class="text-[11px] font-bold text-cyan-200 mt-0.5">錒系</span>
+      `;
+      acMarker.addEventListener('click', () => {
+        activeCategory = (activeCategory === 'actinide') ? null : 'actinide';
+        updateLegendActiveState();
+        updateTableVisuals();
+      });
+      ptableEl.appendChild(acMarker);
+
+      // Spacer Row 8 subtle label
+      const spacerLabel = document.createElement('div');
+      spacerLabel.style.gridColumn = '1 / span 3';
+      spacerLabel.style.gridRow = 8;
+      spacerLabel.className = 'flex items-end justify-end pr-2 pb-1 text-[10px] text-slate-500 font-medium';
+      spacerLabel.textContent = '內過渡元素系列 ↘';
+      ptableEl.appendChild(spacerLabel);
+
+      // Row 9 & 10 Left Labels
+      const laRowLabel = document.createElement('div');
+      laRowLabel.style.gridColumn = '1 / span 3';
+      laRowLabel.style.gridRow = 9;
+      laRowLabel.className = 'flex items-center justify-end pr-2.5 text-xs font-semibold text-pink-300/90';
+      laRowLabel.textContent = '鑭系元素 (57–71)';
+      ptableEl.appendChild(laRowLabel);
+
+      const acRowLabel = document.createElement('div');
+      acRowLabel.style.gridColumn = '1 / span 3';
+      acRowLabel.style.gridRow = 10;
+      acRowLabel.className = 'flex items-center justify-end pr-2.5 text-xs font-semibold text-cyan-300/90';
+      acRowLabel.textContent = '錒系元素 (89–103)';
+      ptableEl.appendChild(acRowLabel);
+    }
+
+    // =========================================================================
+    // 6. UPDATE VISUAL STATES (FILTER, SEARCH, TEMPERATURE)
+    // =========================================================================
+    function updateTableVisuals() {
+      const targetCat = hoveredCategory || activeCategory;
+      const q = searchQuery.trim().toLowerCase();
+
+      let counts = { solid: 0, liquid: 0, gas: 0, unknown: 0 };
+
+      ELEMENTS.forEach(el => {
+        const tile = document.getElementById(`el-tile-${el.n}`);
+        if (!tile) return;
+
+        // 1. Update Matter State
+        const state = getMatterState(el, currentTempK);
+        counts[state]++;
+        const dot = tile.querySelector(`[data-state-dot="${el.n}"]`);
+        if (dot) {
+          dot.className = `state-dot state-${state}`;
+        }
+
+        // 2. Determine Filter / Search Match
+        const matchesCat = !targetCat || el.c === targetCat;
+        const matchesSearch = !q ||
+          String(el.n) === q ||
+          String(el.n).includes(q) ||
+          el.s.toLowerCase().includes(q) ||
+          el.zh.includes(q) ||
+          el.en.toLowerCase().includes(q);
+
+        const isFiltering = Boolean(targetCat || q);
+
+        if (!isFiltering) {
+          tile.classList.remove('dimmed', 'highlighted');
+        } else if (matchesCat && matchesSearch) {
+          tile.classList.remove('dimmed');
+          if (q) {
+            tile.classList.add('highlighted');
+          } else {
+            tile.classList.remove('highlighted');
+          }
+        } else {
+          tile.classList.add('dimmed');
+          tile.classList.remove('highlighted');
+        }
+      });
+
+      // Update State Counts in Legend
+      countSolidEl.textContent = `(${counts.solid})`;
+      countLiquidEl.textContent = `(${counts.liquid})`;
+      countGasEl.textContent = `(${counts.gas})`;
+      countUnknownEl.textContent = `(${counts.unknown})`;
+
+      // If modal is open, refresh its dynamic temperature state
+      if (selectedElement && !modalEl.classList.contains('hidden')) {
+        updateModalDynamicState(selectedElement);
+      }
+    }
+
+    function updateTemperatureUI(val) {
+      currentTempK = parseInt(val, 10);
+      const celsius = currentTempK - 273;
+      tempDisplay.textContent = `${currentTempK} K (${celsius >= 0 ? '+' : ''}${celsius}°C)`;
+      updateTableVisuals();
+    }
+
+    // =========================================================================
+    // 7. ELEMENT DETAIL MODAL LOGIC
+    // =========================================================================
+    function openElementModal(atomicNum) {
+      const el = ELEMENTS.find(item => item.n === atomicNum);
+      if (!el) return;
+      selectedElement = el;
+
+      const catMeta = CATEGORIES[el.c];
+      const stdState = getMatterState(el, 298);
+      const stdStateMeta = getStateMeta(stdState);
+
+      // Large Preview Tile
+      const modalTile = document.getElementById('modalTile');
+      modalTile.className = `w-24 h-24 rounded-xl border-2 flex flex-col justify-between p-2.5 shadow-lg shrink-0 ${catMeta.css}`;
+      document.getElementById('mAtomicNum').textContent = el.n;
+      document.getElementById('mSymbol').textContent = el.s;
+      document.getElementById('mMassShort').textContent = el.m;
+
+      // Text Info
+      document.getElementById('mNameZh').textContent = el.zh;
+      document.getElementById('mNameEn').textContent = el.en;
+      
+      const catBadge = document.getElementById('mCategoryBadge');
+      catBadge.textContent = `${catMeta.name} (${catMeta.en})`;
+      catBadge.className = `text-xs font-semibold px-2.5 py-1 rounded-md border ${catMeta.badge}`;
+
+      document.getElementById('mDiscovery').textContent = `發現歷史：${el.disc}`;
+      document.getElementById('mSummary').textContent = el.desc;
+
+      // Properties Grid
+      document.getElementById('mMass').textContent = `${el.m} u`;
+      document.getElementById('mGroupPeriod').textContent = `第 ${el.gp} 族 / 第 ${el.p} 週期`;
+      document.getElementById('mDensity').textContent = `${el.dens} g/cm³`;
+      document.getElementById('mMelt').textContent = formatTemp(el.melt);
+      document.getElementById('mBoil').textContent = formatTemp(el.boil);
+      document.getElementById('mStdState').textContent = stdStateMeta.label;
+      document.getElementById('mElectron').textContent = el.e;
+
+      updateModalDynamicState(el);
+
+      // Prev / Next Buttons
+      const prevEl = ELEMENTS.find(item => item.n === el.n - 1);
+      const nextEl = ELEMENTS.find(item => item.n === el.n + 1);
+
+      btnPrevEl.disabled = !prevEl;
+      document.getElementById('prevElLabel').textContent = prevEl ? `${prevEl.n}. ${prevEl.zh} (${prevEl.s})` : '無前項';
+      btnPrevEl.onclick = () => prevEl && openElementModal(prevEl.n);
+
+      btnNextEl.disabled = !nextEl;
+      document.getElementById('nextElLabel').textContent = nextEl ? `${nextEl.n}. ${nextEl.zh} (${nextEl.s})` : '無後項';
+      btnNextEl.onclick = () => nextEl && openElementModal(nextEl.n);
+
+      modalEl.classList.remove('hidden');
+      modalEl.classList.add('flex');
+    }
+
+    function updateModalDynamicState(el) {
+      const curState = getMatterState(el, currentTempK);
+      const curMeta = getStateMeta(curState);
+      document.getElementById('mStateDot').className = `state-dot ${curMeta.dotClass}`;
+      const badge = document.getElementById('mCurrentStateBadge');
+      badge.textContent = `${currentTempK} K 狀態：${curMeta.label}`;
+      badge.className = `text-xs font-medium px-2.5 py-1 rounded-md border ${curMeta.badgeClass}`;
+    }
+
+    function closeElementModal() {
+      modalEl.classList.add('hidden');
+      modalEl.classList.remove('flex');
+      selectedElement = null;
+    }
+
+    // =========================================================================
+    // 8. EVENT LISTENERS
+    // =========================================================================
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', !searchQuery);
+      updateTableVisuals();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      searchQuery = '';
+      clearSearchBtn.classList.add('hidden');
+      updateTableVisuals();
+    });
+
+    tempSlider.addEventListener('input', (e) => {
+      updateTemperatureUI(e.target.value);
+    });
+
+    btnRoomTemp.addEventListener('click', () => {
+      tempSlider.value = 298;
+      updateTemperatureUI(298);
+    });
+
+    function resetAllFilters() {
+      activeCategory = null;
+      hoveredCategory = null;
+      searchInput.value = '';
+      searchQuery = '';
+      clearSearchBtn.classList.add('hidden');
+      tempSlider.value = 298;
+      updateLegendActiveState();
+      updateTemperatureUI(298);
+    }
+
+    btnReset.addEventListener('click', resetAllFilters);
+    btnResetMobile.addEventListener('click', resetAllFilters);
+
+    closeModalBtn.addEventListener('click', closeElementModal);
+    modalEl.addEventListener('click', (e) => {
+      if (e.target === modalEl) closeElementModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modalEl.classList.contains('hidden')) {
+        closeElementModal();
+      } else if (!modalEl.classList.contains('hidden') && selectedElement) {
+        if (e.key === 'ArrowLeft' && selectedElement.n > 1) {
+          openElementModal(selectedElement.n - 1);
+        } else if (e.key === 'ArrowRight' && selectedElement.n < 118) {
+          openElementModal(selectedElement.n + 1);
+        }
+      }
+    });
+
+    // =========================================================================
+    // 9. INITIALIZE
+    // =========================================================================
+    renderLegend();
+    renderPeriodicTable();
+    updateTemperatureUI(298);
+  </script>
+</body>
+</html>
